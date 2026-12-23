@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bakery tally app demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="phone">
+<header>
+<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#e8f5ec"/><ellipse cx="24" cy="27" rx="15" ry="10" fill="#c9701d"/><ellipse cx="24" cy="24" rx="15" ry="10" fill="#e9a320"/><path d="M15 22q4-4 8 0M23 21q4-4 8 0" stroke="#fff3d6" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+<div><h1>Bakery Tally</h1><p id="hdrSub">Sign in to start</p></div>
+<button class="out" id="logout" hidden>Log out</button>
+</header>
+<main>
+
+<!-- LOGIN -->
+<section class="view on" id="v-login">
+<div class="hero"><b>Good day!</b>Sign in to send your slip or check remittances.</div>
+<form id="loginForm">
+<label for="l-user">Username</label><input id="l-user" autocomplete="username" autocapitalize="none" required>
+<label for="l-pin" style="margin-top:10px">PIN</label><input id="l-pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+<div class="err" id="lErr"></div>
+<button class="pri" style="width:100%">Sign in</button>
+</form>
+<div class="card"><b>Demo accounts</b><p class="small">Tap one to sign in straight away.</p><div id="acctList"></div></div>
+</section>
+
+<!-- SCAN / SUBMIT -->
+<section class="view" id="v-scan">
+<div id="scanStart">
+<h2 id="hello">Send your slip</h2>
+<p class="mut">After your shift, scan the slip or type the numbers. The admin checks it before it counts.</p>
+<div class="big2">
+<label class="bigbtn pri" style="margin:0;color:#fff;cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg><span>Scan slip<span>Take a photo of your slip</span></span><input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+<button class="bigbtn sec" id="manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Type it in<span>Fill in the numbers yourself</span></span></button>
+</div>
+<button class="ghost" id="useSample" style="width:100%;margin-top:10px">Try with the sample slip</button>
+<p class="sample">Demo: the AI isn't connected here, so any photo gets the sample slip's numbers. In the real app, Gemini reads your photo.</p>
+<div id="recent"></div>
+</div>
+
+<div id="scanRead" hidden>
+<div class="slipbox"><img id="slipImg" alt="Photo of the shift slip"><div class="scanline"></div><div class="reading" id="readTxt">Reading slip…</div></div>
+</div>
+
+<form id="entryForm" hidden>
+<div class="row" style="justify-content:space-between"><h2 id="formTitle">Check the numbers</h2><span class="pill wait" id="aiPill">Read by AI</span></div>
+<p class="mut" id="formHint">Fix anything the AI got wrong. Yellow boxes are the ones it wasn't sure about.</p>
+<div id="rejNote" class="warn" hidden></div>
+<div id="thumbWrap" class="slipbox" style="margin-top:10px;aspect-ratio:auto;max-height:180px"><img id="thumb" alt="Slip photo" style="max-height:180px;object-fit:contain"></div>
+<div class="grid2 fl">
+<div><label for="f-date">Date</label><input type="date" id="f-date" required></div>
+<div><label for="f-shift">Shift</label><select id="f-shift"><option>AM</option><option>PM</option></select></div>
+</div>
+<div class="grid2 fl" id="adminWho">
+<div><label for="f-branch">Branch</label><select id="f-branch"></select></div>
+<div><label for="f-tindero">Tindero</label><select id="f-tindero"></select></div>
+</div>
+<div class="who" id="staffWho"></div>
+<div class="fl" id="w-s"><label>Salansan (made): trays – pcs</label><div class="tp"><input id="f-sT" type="number" min="0" inputmode="numeric" aria-label="Salansan trays"><span>–</span><input id="f-sP" type="number" min="0" max="24" inputmode="numeric" aria-label="Salansan pieces"></div></div>
+<div class="fl" id="w-b"><label>Bahaw (leftover): trays – pcs</label><div class="tp"><input id="f-bT" type="number" min="0" inputmode="numeric" aria-label="Bahaw trays"><span>–</span><input id="f-bP" type="number" min="0" max="24" inputmode="numeric" aria-label="Bahaw pieces"></div></div>
+<div class="grid2 fl">
+<div><label for="f-exp">Expenses ₱</label><input id="f-exp" type="number" min="0" inputmode="numeric"></div>
+<div><label for="f-expn">For what</label><input id="f-expn" type="text" placeholder="e.g. plastic"></div>
+</div>
+<div class="fl"><label>Cash on hand</label><div class="grid3" id="cashGrid"></div></div>
+<div class="sum" id="calc"></div>
+<div id="check"></div>
+<div class="grid2" style="margin-top:14px">
+<button type="button" class="ghost" id="cancelForm">Cancel</button>
+<button type="submit" class="pri" id="saveBtn">Submit</button>
+</div>
+<button type="button" class="ghost" id="delBtn" style="width:100%;margin-top:10px;color:var(--bad)" hidden>Delete this entry</button>
+</form>
+</section>
+
+<!-- STAFF: MY SLIPS -->
+<section class="view" id="v-mine">
+<h2>My slips</h2>
+<p class="mut">Waiting slips haven't been checked yet. If one is sent back, tap it to fix and resend.</p>
+<div id="mineList"></div>
+</section>
+
+<!-- ADMIN: APPROVALS -->
+<section class="view" id="v-inbox">
+<h2 id="inboxTitle">Remittances to check</h2>
+<p class="mut">Approve when the cash is in hand. Only approved slips count in sales and payroll.</p>
+<div id="inboxList"></div>
+</section>
+
+<!-- ADMIN: LOG -->
+<section class="view" id="v-log">
+<div class="row" style="justify-content:space-between"><h2>Sales log</h2><button class="sec" id="copyCsv">Copy for Excel</button></div>
+<div class="grid2" style="margin-top:10px"><select id="logBranch" aria-label="Filter branch"></select><select id="logWho" aria-label="Filter tindero"></select></div>
+<p class="sample">Sample data copied from your notebook (Oppra, Nov 17–29). Tap a shift to edit it.</p>
+<div id="logList"></div>
+</section>
+
+<!-- ADMIN: PAYROLL -->
+<section class="view" id="v-pay">
+<h2>Payroll</h2>
+<div class="grid2" style="margin-top:10px">
+<div><label for="cutoff">Cutoff</label><select id="cutoff"></select></div>
+<div><label for="dedShort">Shortages</label><select id="dedShort"><option value="1">Deduct from pay</option><option value="0">Don't deduct</option></select></div>
+</div>
+<div id="payList"></div>
+<div class="card">
+<h2 style="font-size:18px">Cash advances (bale)</h2>
+<p class="small">The "tatay 100" notes in the notebook, logged here so they come off payday.</p>
+<div id="advList"></div>
+<div class="grid3" style="margin-top:10px">
+<select id="a-who" aria-label="Worker"></select>
+<input id="a-amt" type="number" min="0" inputmode="numeric" placeholder="₱" aria-label="Amount">
+<input id="a-date" type="date" aria-label="Date">
+</div>
+<input id="a-note" type="text" placeholder="Note (e.g. tatay)" aria-label="Note" style="margin-top:8px">
+<button class="pri" id="addAdv" style="width:100%;margin-top:8px">Add advance</button>
+</div>
+<p class="sample">Pay rates and the worker Ana are made up for the demo. Change them in Settings.</p>
+</section>
+
+<!-- ADMIN: DASHBOARD -->
+<section class="view" id="v-dash">
+<h2 id="dashTitle">Dashboard</h2>
+<div class="grid2" style="margin-top:8px"><select id="dBranch" aria-label="Branch"></select><select id="dShift" aria-label="Shift"><option value="">AM + PM</option><option>AM</option><option>PM</option></select></div>
+<div class="kpis" id="kpis"></div>
+<div class="card"><b>Sales per day</b><div class="legend"><span><i style="background:#2f9e5b"></i>Sold</span><span><i style="background:var(--gold)"></i>Bahaw (loss)</span></div><div class="bars" id="bars"></div></div>
+<div class="card"><b>AM vs PM</b><div class="bars" id="ampm"></div></div>
+<p class="sample">Built from approved slips in the sample notebook data.</p>
+</section>
+
+<!-- ADMIN: SETTINGS -->
+<section class="view" id="v-set">
+<h2>Settings</h2>
+<div class="card">
+<div class="grid2">
+<div><label for="s-price">Price per piece ₱</label><input id="s-price" type="number" min="0" step="0.5"></div>
+<div><label for="s-tray">Pieces per tray</label><input id="s-tray" type="number" min="1"></div>
+</div></div>
+<div class="card"><b>Bakery staff accounts</b><p class="small">Each account logs in with its own PIN and is tied to one branch. Rate is per shift worked.</p><div id="wList"></div>
+<div class="grid2" style="margin-top:10px"><input id="w-name" placeholder="Name" aria-label="New staff name"><input id="w-pin" placeholder="PIN" inputmode="numeric" aria-label="New staff PIN"><select id="w-br" aria-label="Branch"></select><input id="w-rate" type="number" placeholder="Rate ₱" aria-label="Rate"></div>
+<button class="sec" id="addW" style="width:100%;margin-top:8px">Add staff account</button></div>
+<div class="card"><b>Branches</b><div id="bList" class="small" style="margin:6px 0"></div>
+<div class="grid2"><input id="b-name" placeholder="Branch name" aria-label="New branch name"><button class="sec" id="addB">Add branch</button></div></div>
+<button class="ghost" id="reset" style="width:100%">Reset demo data</button>
+</section>
+</main>
+<nav id="nav" hidden></nav>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
